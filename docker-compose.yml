@@ -1,0 +1,75 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: economic-causal-api
+    command: uvicorn world_bank_mlops.api.main:app --host 0.0.0.0 --port 8000
+    environment:
+      ENABLE_MLFLOW: "true"
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      PYTHONPATH: /app/src
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+      - ./models:/app/models
+      - ./mlruns:/app/mlruns
+    depends_on:
+      - mlflow
+
+  trainer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: economic-causal-trainer
+    command: python scripts/run_pipeline.py --refresh-data
+    environment:
+      ENABLE_MLFLOW: "true"
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      PYTHONPATH: /app/src
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+      - ./models:/app/models
+      - ./mlruns:/app/mlruns
+    depends_on:
+      - mlflow
+    profiles:
+      - trainer
+
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: economic-causal-mlflow
+    command: mlflow server --backend-store-uri sqlite:///mlflow.db --default-artifact-root /app/mlruns --host 0.0.0.0 --port 5000
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./mlruns:/app/mlruns
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: economic-causal-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+  grafana:
+    image: grafana/grafana:11.0.0
+    container_name: economic-causal-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  grafana_data:
