@@ -44,8 +44,6 @@ world_bank_mlops/
 
 ## Learner Path
 
-If you want to work through the project step by step in Jupyter, start here:
-
 - `notebooks/01_world_bank_mlops_step_by_step.ipynb`
 
 This notebook walks through:
@@ -172,8 +170,8 @@ Services:
 
 Grafana defaults:
 
-- Username: `admin`
-- Password: `admin`
+- Username: 
+- Password: 
 
 ## Notes
 
